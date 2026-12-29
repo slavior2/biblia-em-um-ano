@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bíblia em Um Ano</title>
+<meta name="description" content="Plano de leitura da Bíblia católica em um ano, com diário espiritual.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1211" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bíblia">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="icon" type="image/png" href="icones/icone-192.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main id="tela" tabindex="-1">
+  <div class="carregando" id="abertura"><p class="meta" role="status">Abrindo...</p><i></i><i></i><i></i><i></i></div>
+</main>
+<nav id="abas" hidden aria-label="Principal">
+  <a href="#/hoje">Hoje</a>
+  <a href="#/plano">Plano</a>
+  <a href="#/diario">Diário</a>
+  <a href="#/biblia">Bíblia</a>
+  <a href="#/ajustes">Ajustes</a>
+</nav>
+<script>
+  // Se o app não conseguir iniciar, mostra uma mensagem em vez de uma tela vazia.
+  addEventListener('error', () => {
+    const a = document.getElementById('abertura');
+    if (a) a.outerHTML = '<div class="vazio" role="alert"><h1>O app não abriu</h1><p>Feche e abra de novo. Se continuar assim, não apague o app: suas anotações estão guardadas nele.</p></div>';
+  }, true);
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "biblia-em-um-ano",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node testes/plano.test.js && node testes/texto.test.js" }
+}
