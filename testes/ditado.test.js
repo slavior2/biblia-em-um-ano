@@ -13,10 +13,10 @@ class Falso {
   start() {} stop() { this.parou = true; } abort() { this.abortou = true; }
   diz(...t) { this.onresult({ results: t.map(x => [{ transcript: x }]) }); }
 }
-function nova(texto = '') {
+function nova(texto = '', limites) {
   recs = [];
   const r = { textos: [], fins: [] };
-  r.sessao = iniciar({ texto, Reconhecedor: Falso, aoTexto: t => r.textos.push(t), aoFim: f => r.fins.push(f) });
+  r.sessao = iniciar({ texto, limites, Reconhecedor: Falso, aoTexto: t => r.textos.push(t), aoFim: f => r.fins.push(f) });
   return r;
 }
 
@@ -44,8 +44,16 @@ r = nova(); cancelar(); recs[0].diz('atrasado'); recs[0].onend();
 assert.equal(recs[0].abortou, true); assert.deepEqual(r.textos, []); assert.equal(r.fins.length, 1);
 
 // Navegador que não responde não prende o campo.
-r = nova(); r.sessao.parar();
-await new Promise(ok => setTimeout(ok, 2600));
-assert.equal(r.fins.length, 1);
+const curtos = { resposta: 60, parada: 20 }, espera = ms => new Promise(ok => setTimeout(ok, ms));
+r = nova('', { resposta: 5000, parada: 20 }); r.sessao.parar(); await espera(100);
+assert.equal(r.fins.length, 1); assert.equal(recs[0].abortou, true);
+
+// Microfone que liga e nunca responde encerra com aviso.
+r = nova('', curtos); recs[0].onstart(); await espera(200);
+assert.deepEqual(r.fins, [{ erro: 'sem-resposta', ouviu: false }]); assert.equal(recs[0].abortou, true);
+
+// Se parou de responder depois de ouvir, o texto fica e não é erro.
+r = nova('', curtos); recs[0].diz('meu Deus'); await espera(200);
+assert.deepEqual(r.textos, ['Meu Deus']); assert.deepEqual(r.fins, [{ erro: '', ouviu: true }]);
 
 console.log('ditado: ok');

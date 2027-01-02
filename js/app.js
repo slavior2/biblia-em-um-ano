@@ -11,6 +11,8 @@ const refs = d => [d.paralela, ...d.principal]; // o autor sugere começar pelo 
 const concluidos = () => PLANO.filter(d => dados.registro(d.dia).concluido).length;
 const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const ehApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// No iPhone, o app instalado na Tela de Início não tem ditado confiável: lá vale o microfone do teclado.
+const podeDitar = () => ditado.disponivel && !(ehApple() && instalado());
 let convite = null; // evento de instalação do Android/Chrome
 
 const POESIA = ['sl', 'pv']; // um versículo por linha
@@ -86,7 +88,7 @@ async function telaDia(n) {
   const reg = dados.registro(n);
   const temTexto = await biblia.traducao();
   const html = (await Promise.all(refs(d).map(r => passagem(nomeRef(r), biblia.trechos(r))))).join('');
-  const falar = (campo, rotulo) => ditado.disponivel ? ui.botao({ id: `${campo}-falar`, texto: ui.ditado(false, rotulo) }) : '';
+  const falar = (campo, rotulo) => podeDitar() ? ui.botao({ id: `${campo}-falar`, texto: ui.ditado(false, rotulo) }) : '';
   return () => {
     tela.innerHTML = `
       ${ui.cabecalho({
@@ -98,7 +100,7 @@ async function telaDia(n) {
       <section class="diario">
         <header><h2>Diário espiritual</h2>
           <p class="meta">Inspirado na Lectio Divina: leitura, meditação, oração e contemplação. As anotações são salvas enquanto você escreve.</p>
-          <p class="meta">${ditado.disponivel ? 'Se preferir, fale e o app escreve. O serviço de voz do navegador recebe o áudio para transcrever; o app guarda só o texto.' : `Para falar em vez de escrever: ${TECLADO.toLowerCase()}`}</p></header>
+          <p class="meta">${podeDitar() ? 'Se preferir, fale e o app escreve. O serviço de voz do navegador recebe o áudio para transcrever; o app guarda só o texto.' : `Para falar em vez de escrever: ${TECLADO.toLowerCase()}`}</p></header>
         ${ui.campo({ id: 'fala', rotulo: 'Deus me fala', ajuda: 'Copie os trechos que chamaram sua atenção.', extra: falar('fala', 'Deus me fala') })}
         ${ui.campo({ id: 'respondo', rotulo: 'Eu falo a Deus', ajuda: 'Responda com uma prece, uma promessa ou uma reflexão.', extra: falar('respondo', 'Eu falo a Deus') })}
         <div class="pilha">
