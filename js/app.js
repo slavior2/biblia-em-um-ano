@@ -2,6 +2,7 @@ import { PLANO, GRUPOS, CORRECOES, nomeRef } from './plano.js';
 import { LIVROS, LIVRO } from './livros.js';
 import * as biblia from './biblia.js';
 import * as dados from './dados.js';
+import * as ditado from './ditado.js';
 import * as ui from './ui.js';
 
 const tela = document.getElementById('tela');
@@ -85,6 +86,7 @@ async function telaDia(n) {
   const reg = dados.registro(n);
   const temTexto = await biblia.traducao();
   const html = (await Promise.all(refs(d).map(r => passagem(nomeRef(r), biblia.trechos(r))))).join('');
+  const falar = (campo, rotulo) => ditado.disponivel ? ui.botao({ id: `${campo}-falar`, texto: ui.ditado(false, rotulo) }) : '';
   return () => {
     tela.innerHTML = `
       ${ui.cabecalho({
@@ -95,22 +97,25 @@ async function telaDia(n) {
       ${html}
       <section class="diario">
         <header><h2>Diário espiritual</h2>
-          <p class="meta">Inspirado na Lectio Divina: leitura, meditação, oração e contemplação. As anotações são salvas enquanto você escreve.</p></header>
-        ${ui.campo({ id: 'fala', rotulo: 'Deus me fala', ajuda: 'Copie os trechos que chamaram sua atenção.' })}
-        ${ui.campo({ id: 'respondo', rotulo: 'Eu falo a Deus', ajuda: 'Responda com uma prece, uma promessa ou uma reflexão.' })}
+          <p class="meta">Inspirado na Lectio Divina: leitura, meditação, oração e contemplação. As anotações são salvas enquanto você escreve.</p>
+          <p class="meta">${ditado.disponivel ? 'Se preferir, fale e o app escreve. O serviço de voz do navegador recebe o áudio para transcrever; o app guarda só o texto.' : `Para falar em vez de escrever: ${TECLADO.toLowerCase()}`}</p></header>
+        ${ui.campo({ id: 'fala', rotulo: 'Deus me fala', ajuda: 'Copie os trechos que chamaram sua atenção.', extra: falar('fala', 'Deus me fala') })}
+        ${ui.campo({ id: 'respondo', rotulo: 'Eu falo a Deus', ajuda: 'Responda com uma prece, uma promessa ou uma reflexão.', extra: falar('respondo', 'Eu falo a Deus') })}
         <div class="pilha">
           ${ui.botao({ id: 'concluir', texto: reg.concluido ? 'Desmarcar como concluído' : 'Concluir o dia', tipo: reg.concluido ? '' : 'primario', largo: true })}
           ${ui.status('concluir-status')}
         </div>
       </section>
       ${ui.vizinhos(n > 1 && { href: `#/dia/${n - 1}`, texto: `Dia ${n - 1}` }, n < 365 && { href: `#/dia/${n + 1}`, texto: `Dia ${n + 1}` })}`;
-    for (const campo of ['fala', 'respondo']) {
+    for (const [campo, rotulo] of [['fala', 'Deus me fala'], ['respondo', 'Eu falo a Deus']]) {
       const el = tela.querySelector('#' + campo), st = tela.querySelector(`#${campo}-status`);
       el.value = reg[campo];
-      el.oninput = () => {
-        try { dados.salvarDia(n, { [campo]: el.value }); ui.informar(st, 'Salvo neste aparelho.', 'ok'); }
-        catch { ui.informar(st, 'Não foi possível salvar. Copie seu texto antes de sair.', 'erro'); }
+      const salvar = () => {
+        try { dados.salvarDia(n, { [campo]: el.value }); return true; }
+        catch { ui.informar(st, 'Não foi possível salvar. Copie seu texto antes de sair.', 'erro'); return false; }
       };
+      el.oninput = () => { if (salvar()) ui.informar(st, 'Salvo neste aparelho.', 'ok'); };
+      ligarDitado(campo, rotulo, el, st, salvar);
     }
     tela.querySelector('#concluir').onclick = () => {
       const desfazer = dados.registro(n).concluido;
@@ -122,6 +127,43 @@ async function telaDia(n) {
       }
       if (desfazer) mostrar(); else location.hash = '#/hoje';
     };
+  };
+}
+
+const TECLADO = 'Toque no campo e use o microfone do teclado do celular.';
+const ERROS_DITADO = {
+  'not-allowed': 'O microfone não foi liberado. Permita o uso do microfone para este app nas configurações do celular ou do navegador.',
+  'audio-capture': 'Nenhum microfone foi encontrado neste aparelho.',
+  network: 'Para transformar a fala em texto é preciso internet. Conecte-se e tente de novo.',
+};
+
+// Liga o botão de falar a um campo do diário. salvar() devolve false se não conseguiu gravar.
+function ligarDitado(campo, rotulo, el, st, salvar) {
+  const bt = tela.querySelector(`#${campo}-falar`);
+  if (!bt) return;
+  let sessao = null;
+  bt.onclick = () => {
+    if (sessao) { bt.disabled = true; sessao.parar(); return; }
+    let salvou = true;
+    ditado.cancelar(); // libera o outro campo, se estiver ouvindo
+    el.readOnly = true; // digitar durante o ditado se perderia no próximo trecho
+    bt.innerHTML = ui.ditado(true, rotulo);
+    ui.informar(st, 'Ouvindo. Pode falar com calma.');
+    sessao = ditado.iniciar({
+      texto: el.value,
+      aoTexto: t => {
+        el.value = t; el.scrollTop = el.scrollHeight;
+        salvou = salvar();
+      },
+      aoFim: ({ erro, ouviu }) => {
+        sessao = null; el.readOnly = false; bt.disabled = false;
+        bt.innerHTML = ui.ditado(false, rotulo);
+        if (!salvou) return; // o aviso de que não salvou continua na tela
+        if (erro) ui.informar(st, ERROS_DITADO[erro] ?? `O ditado não funcionou aqui. ${TECLADO}`, 'erro');
+        else if (ouviu) ui.informar(st, 'Texto salvo neste aparelho. Confira e corrija se precisar.', 'ok');
+        else ui.informar(st, `Nenhuma fala foi reconhecida. Tente de novo ou use o microfone do teclado.`);
+      },
+    });
   };
 }
 
@@ -252,6 +294,7 @@ function desenharAjustes(traducao) {
 let vez = 0;
 async function mostrar() {
   const minha = ++vez;
+  ditado.cancelar(); // o microfone não continua ligado em outra tela
   const [, rota = 'hoje', a, b] = location.hash.split('/');
   const abas = document.getElementById('abas');
   abas.hidden = !dados.estado.inicio;
@@ -286,6 +329,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; 
 // Ao reabrir o app em outro dia, "Hoje" precisa acompanhar o calendário.
 let aberto = dados.isoLocal();
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) ditado.cancelar();
   if (!document.hidden && aberto !== dados.isoLocal()) { aberto = dados.isoLocal(); if (!/dia|ajustes/.test(location.hash)) mostrar(); }
 });
 mostrar();

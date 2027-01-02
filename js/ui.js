@@ -6,6 +6,8 @@ const TRACOS = {
   frente: '<path d="m9 5 7 7-7 7"/>',
   volta: '<path d="m15 5-7 7 7 7"/>',
   certo: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  microfone: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
+  parar: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
   alerta: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
 };
 export const icone = (nome, lado = 18) =>
@@ -40,13 +42,19 @@ export const vazio = ({ titulo, texto, acoes }) => `<div class="vazio"><h2>${tit
 export const aviso = ({ titulo, texto, acoes }) => `<aside class="aviso"><h2>${titulo}</h2><p>${texto}</p><div class="acoes">${acoes}</div></aside>`;
 
 // Campo com o próprio status, para a mensagem aparecer ao lado de onde a pessoa escreve.
-export function campo({ id, rotulo, ajuda = '', tipo, valor = '', obrigatorio = false }) {
+export function campo({ id, rotulo, ajuda = '', tipo, valor = '', obrigatorio = false, extra = '' }) {
   const ligado = `id="${id}" aria-describedby="${ajuda ? `${id}-ajuda ` : ''}${id}-status"`;
   return `<div class="campo"><label for="${id}">${rotulo}</label>
     ${ajuda ? `<p class="meta" id="${id}-ajuda">${ajuda}</p>` : ''}
     ${tipo ? `<input type="${tipo}" ${ligado} value="${esc(valor)}"${obrigatorio ? ' required' : ''}>` : `<textarea ${ligado}></textarea>`}
+    ${extra}
     ${status(`${id}-status`)}</div>`;
 }
+
+// Conteúdo do botão de ditado, parado ou ouvindo. O rótulo diz em qual campo o texto vai entrar.
+export const ditado = (ouvindo, rotulo) => ouvindo
+  ? `${icone('parar')}<span>Parar de ouvir</span>`
+  : `${icone('microfone')}<span>Falar em vez de escrever<span class="so-leitor">: ${rotulo}</span></span>`;
 
 export const status = id => `<p class="status" role="status" id="${id}"></p>`;
 // tipo: '' (em andamento) | 'ok' | 'erro'

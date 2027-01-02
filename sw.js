@@ -1,6 +1,6 @@
 // Aumente a versão a cada publicação para o app instalado se atualizar.
-const VERSAO = 'biblia-v4';
-const ARQUIVOS = ['./', 'estilo.css', 'manifest.webmanifest', 'js/app.js', 'js/ui.js', 'js/plano.js', 'js/livros.js', 'js/dados.js', 'js/biblia.js',
+const VERSAO = 'biblia-v5';
+const ARQUIVOS = ['./', 'estilo.css', 'manifest.webmanifest', 'js/app.js', 'js/ui.js', 'js/plano.js', 'js/livros.js', 'js/dados.js', 'js/biblia.js', 'js/ditado.js',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(
